@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signUp(email, password) {
         if (!supabase) return 'Cloud sync is not configured.'
-        const { error } = await supabase.auth.signUp({ email, password })
+        const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } })
         return error?.message ?? null
       },
       async resetPassword(email) {

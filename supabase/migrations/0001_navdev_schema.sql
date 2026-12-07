@@ -6,29 +6,12 @@ create extension if not exists "pgcrypto";
 
 -- ───────────────────────── helpers ─────────────────────────
 create or replace function public.set_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   new.updated_at = now();
   return new;
 end $$;
 
--- Applies the standard columns' policies + trigger to a table.
-create or replace function public.navdev_secure(tbl text)
-returns void language plpgsql as $$
-begin
-  execute format('alter table public.%I enable row level security', tbl);
-  execute format('drop policy if exists "own rows select" on public.%I', tbl);
-  execute format('drop policy if exists "own rows insert" on public.%I', tbl);
-  execute format('drop policy if exists "own rows update" on public.%I', tbl);
-  execute format('drop policy if exists "own rows delete" on public.%I', tbl);
-  execute format('create policy "own rows select" on public.%I for select to authenticated using (user_id = auth.uid())', tbl);
-  execute format('create policy "own rows insert" on public.%I for insert to authenticated with check (user_id = auth.uid())', tbl);
-  execute format('create policy "own rows update" on public.%I for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', tbl);
-  execute format('create policy "own rows delete" on public.%I for delete to authenticated using (user_id = auth.uid())', tbl);
-  execute format('drop trigger if exists trg_updated_at on public.%I', tbl);
-  execute format('create trigger trg_updated_at before update on public.%I for each row execute function public.set_updated_at()', tbl);
-  execute format('create index if not exists %I on public.%I (user_id)', tbl || '_user_idx', tbl);
-end $$;
 
 -- ───────────────────────── profile ─────────────────────────
 create table if not exists public.profiles (
@@ -276,23 +259,37 @@ create table if not exists public.weekly_reviews (
 );
 
 -- ───────────────────────── security ─────────────────────────
-select public.navdev_secure(t) from unnest(array[
-  'profiles','tasks','daily_plans','daily_reviews','salah_records','quran_records',
-  'employees','employee_payments','clients','client_payments','business_logs',
-  'learning_entries','habits','habit_logs','focus_sessions','weekly_reviews'
-]) as t;
+-- Row Level Security, per-user policies, updated_at trigger and user_id index on every table.
+do $$
+declare tbl text;
+begin
+  foreach tbl in array array[
+    'profiles','tasks','daily_plans','daily_reviews','salah_records','quran_records',
+    'employees','employee_payments','clients','client_payments','business_logs',
+    'learning_entries','habits','habit_logs','focus_sessions','weekly_reviews'
+  ] loop
+    execute format('alter table public.%I enable row level security', tbl);
+    execute format('create policy "own rows select" on public.%I for select to authenticated using (user_id = (select auth.uid()))', tbl);
+    execute format('create policy "own rows insert" on public.%I for insert to authenticated with check (user_id = (select auth.uid()))', tbl);
+    execute format('create policy "own rows update" on public.%I for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', tbl);
+    execute format('create policy "own rows delete" on public.%I for delete to authenticated using (user_id = (select auth.uid()))', tbl);
+    execute format('create trigger trg_updated_at before update on public.%I for each row execute function public.set_updated_at()', tbl);
+    execute format('create index if not exists %I on public.%I (user_id)', tbl || '_user_idx', tbl);
+  end loop;
+end $$;
 
 -- Child rows must point at a parent owned by the same user.
+-- Runs as the caller, so RLS also applies to the lookup.
 create or replace function public.navdev_check_parent()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security invoker set search_path = '' as $$
 declare ok boolean;
 begin
   if tg_table_name = 'employee_payments' then
-    select exists(select 1 from employees where id = new.employee_id and user_id = new.user_id) into ok;
+    select exists(select 1 from public.employees where id = new.employee_id and user_id = new.user_id) into ok;
   elsif tg_table_name = 'client_payments' then
-    select exists(select 1 from clients where id = new.client_id and user_id = new.user_id) into ok;
+    select exists(select 1 from public.clients where id = new.client_id and user_id = new.user_id) into ok;
   elsif tg_table_name = 'habit_logs' then
-    select exists(select 1 from habits where id = new.habit_id and user_id = new.user_id) into ok;
+    select exists(select 1 from public.habits where id = new.habit_id and user_id = new.user_id) into ok;
   else
     ok := true;
   end if;
@@ -300,12 +297,10 @@ begin
   return new;
 end $$;
 
-drop trigger if exists trg_parent on public.employee_payments;
 create trigger trg_parent before insert or update on public.employee_payments for each row execute function public.navdev_check_parent();
-drop trigger if exists trg_parent on public.client_payments;
 create trigger trg_parent before insert or update on public.client_payments for each row execute function public.navdev_check_parent();
-drop trigger if exists trg_parent on public.habit_logs;
 create trigger trg_parent before insert or update on public.habit_logs for each row execute function public.navdev_check_parent();
 
--- Anonymous users get nothing.
-revoke all on all tables in schema public from anon;
+-- Signed-in users may touch rows; RLS above limits them to their own.
+-- Anonymous users have no policies, so RLS returns nothing to them.
+grant select, insert, update, delete on all tables in schema public to authenticated;
