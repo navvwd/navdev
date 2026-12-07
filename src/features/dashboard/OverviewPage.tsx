@@ -286,7 +286,7 @@ export function OverviewPage() {
           <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">From your library</p>
           {latestLearning ? (
             <Link to="/knowledge" className="mt-1.5 block hover:opacity-80">
-              <p className="text-[14.5px] font-semibold break-words">{latestLearning.title.trim() || latestLearning.topic}</p>
+              <p className="text-[14.5px] font-semibold break-words">{(latestLearning.title ?? '').trim() || latestLearning.topic}</p>
               <p className="mt-0.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{latestLearning.takeaway || latestLearning.learned}</p>
             </Link>
           ) : (

@@ -31,6 +31,19 @@ async function select(client: LeanSupabase, table: TableName, filter: Filter, cu
   return rows
 }
 
+/** Columns added by migration 0002. Until it runs, writes retry without them so saving still works. */
+const NEW_COLUMNS: Partial<Record<TableName, string[]>> = { learning_entries: ['title', 'implementation_notes'] }
+const isMissingColumn = (e: { code?: string; message: string }) => e.code === 'PGRST204' || e.code === '42703' || /could not find the '.*' column/i.test(e.message)
+const isNewValueRejected = (e: { code?: string; message: string }) => e.code === '23514' && /learning_entries_(category|source_type)_check/.test(e.message)
+function stripNew<T extends object>(table: TableName, row: T): T {
+  const c = { ...row } as Record<string, unknown>
+  for (const k of NEW_COLUMNS[table] ?? []) delete c[k]
+  return c as T
+}
+function friendly(e: { code?: string; message: string }) {
+  return isNewValueRejected(e) ? 'This category or source needs the latest database update (migration 0002).' : e.message
+}
+
 /** CLOUD MODE — Supabase/Postgres with Row Level Security (user_id = auth.uid()). */
 export function createSupabaseAdapter(client: LeanSupabase, userId: string): DataAdapter {
   const withUser = <T extends object>(row: T) => ({ ...row, user_id: userId })
@@ -67,8 +80,9 @@ export function createSupabaseAdapter(client: LeanSupabase, userId: string): Dat
       return out as Partial<DB>
     },
     async insert(table, row) {
-      const { error } = await client.from(table).insert(withUser(row))
-      if (error) throw new Error(error.message)
+      let { error } = await client.from(table).insert(withUser(row))
+      if (error && NEW_COLUMNS[table] && isMissingColumn(error)) ({ error } = await client.from(table).insert(withUser(stripNew(table, row))))
+      if (error) throw new Error(friendly(error))
     },
     async insertMany(table, rows) {
       for (let i = 0; i < rows.length; i += 500) {
@@ -81,8 +95,9 @@ export function createSupabaseAdapter(client: LeanSupabase, userId: string): Dat
       delete clean.id
       delete clean.user_id
       delete clean.created_at
-      const { error } = await client.from(table).update(clean).eq('id', id)
-      if (error) throw new Error(error.message)
+      let { error } = await client.from(table).update(clean).eq('id', id)
+      if (error && NEW_COLUMNS[table] && isMissingColumn(error)) ({ error } = await client.from(table).update(stripNew(table, clean)).eq('id', id))
+      if (error) throw new Error(friendly(error))
     },
     async remove(table, id) {
       const { error } = await client.from(table).delete().eq('id', id)

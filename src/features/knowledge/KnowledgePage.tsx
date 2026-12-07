@@ -22,7 +22,7 @@ const statusTone: Record<ImplStatus, 'neutral' | 'accent' | 'success' | 'warn'> 
   reference: 'neutral',
 }
 const isHttp = (u: string) => /^https?:\/\/\S+$/i.test(u.trim())
-const headline = (e: LearningEntry) => e.title.trim() || e.topic
+const headline = (e: LearningEntry) => (e.title ?? '').trim() || e.topic
 const PAGE = 30
 
 type DateFilter = 'all' | 'week' | 'month' | '90' | 'custom'
@@ -180,7 +180,7 @@ export default function KnowledgePage() {
                         )}
                       </div>
                       <p className="text-[16px] leading-snug font-semibold tracking-tight break-words">{headline(e)}</p>
-                      {e.title.trim() && e.topic && <p className="-mt-1 text-[13px] text-muted">{e.topic}</p>}
+                      {(e.title ?? '').trim() && e.topic && <p className="-mt-1 text-[13px] text-muted">{e.topic}</p>}
                       {(e.takeaway || e.learned) && <p className="line-clamp-2 text-[14px] leading-relaxed text-muted">{e.takeaway || e.learned}</p>}
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         <Badge>{catLabel[e.category] ?? 'Other'}</Badge>
@@ -308,7 +308,7 @@ function EntryDetail({ entry, onClose, onEdit }: { entry: LearningEntry | null; 
         {e && (
           <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-muted">
-              {e.title.trim() && <Badge>{e.topic}</Badge>}
+              {(e.title ?? '').trim() && <Badge>{e.topic}</Badge>}
               <span>{srcLabel[e.source_type] ?? 'Other'}</span>
               {e.source && <span className="min-w-0 truncate">· {e.source}</span>}
               {isHttp(e.url) && (
@@ -336,7 +336,7 @@ function EntryDetail({ entry, onClose, onEdit }: { entry: LearningEntry | null; 
                 placeholder="What you tried, results, next step…"
                 value={notes}
                 onChange={(ev) => setNotes(ev.target.value)}
-                onBlur={() => notes !== e.implementation_notes && update('learning_entries', e.id, { implementation_notes: notes.trim() })}
+                onBlur={() => notes !== (e.implementation_notes ?? '') && update('learning_entries', e.id, { implementation_notes: notes.trim() })}
               />
             </div>
 
