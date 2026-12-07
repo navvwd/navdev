@@ -3,7 +3,7 @@ import type { NewRow, Pillar, Task } from '../types'
 import { TaskForm } from '../components/TaskForm'
 import { useData } from './useData'
 import { useToast } from './useToast'
-import { notify } from './useNotifications'
+import { showSystemNotification } from '../lib/notify'
 
 export interface FocusState {
   running: boolean
@@ -81,7 +81,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       })
       if (ok) {
         toast(`${elapsed}-minute focus session recorded`)
-        if (completed) notify('Focus session complete', `${elapsed} minutes — ${f.label || 'well done'}.`)
+        if (completed) void showSystemNotification('Focus session complete', `${elapsed} minutes — ${f.label || 'well done'}.`, { tag: `focus:${Date.now()}` })
       }
     },
     [insert, today, toast],

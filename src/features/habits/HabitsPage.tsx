@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Minus, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import type { Habit, HabitFrequency, NewRow } from '../../types'
@@ -152,45 +152,37 @@ function WeekGrid({ habits, date }: { habits: Habit[]; date: string }) {
   const days = weekDays(date)
   return (
     <Card title="Week overview" subtitle={`${fmt(days[0], 'd MMM')} – ${fmt(days[6], 'd MMM')}`}>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[380px]">
-          <thead>
-            <tr className="text-[11.5px] text-subtle">
-              <th />
-              {days.map((d) => (
-                <th key={d} className={cn('pb-2 text-center font-medium', d === today && 'text-accent')}>
-                  {fmt(d, 'EEEEE')}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {habits.map((h) => (
-              <tr key={h.id}>
-                <td className="max-w-[140px] truncate py-1 pr-3 text-[13px] text-muted">{h.name}</td>
-                {days.map((d) => {
-                  const done = habitDoneOn(h, db.habit_logs, d)
-                  const due = h.frequency === 'weekdays' ? Number(fmt(d, 'i')) <= 5 : true
-                  const future = d > today
-                  return (
-                    <td key={d} className="py-1 text-center">
-                      <button
-                        disabled={future}
-                        onClick={() => log(h, d, done ? 0 : Math.max(1, h.target))}
-                        aria-label={`${h.name} ${fmt(d, 'EEEE')}: ${done ? 'done' : 'not done'}`}
-                        className={cn(
-                          'mx-auto block size-6 rounded-lg transition-all active:scale-90 disabled:cursor-not-allowed',
-                          done ? 'bg-primary' : due ? 'bg-fill-strong hover:bg-line-strong' : 'bg-fill opacity-50',
-                          future && 'opacity-30',
-                        )}
-                      />
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Grid instead of a wide table: on phones each habit's name sits above its 7 day cells, so nothing scrolls sideways. */}
+      <div className="grid grid-cols-7 items-center gap-x-1.5 gap-y-1 sm:grid-cols-[minmax(0,150px)_repeat(7,minmax(0,1fr))]">
+        <span className="hidden sm:block" />
+        {days.map((d) => (
+          <span key={d} className={cn('pb-1 text-center text-[11.5px] font-medium text-subtle', d === today && 'text-accent')}>
+            {fmt(d, 'EEEEE')}
+          </span>
+        ))}
+        {habits.map((h) => (
+          <Fragment key={h.id}>
+            <span className="col-span-7 mt-1.5 truncate text-[13px] text-muted sm:col-span-1 sm:mt-0 sm:pr-3">{h.name}</span>
+            {days.map((d) => {
+              const done = habitDoneOn(h, db.habit_logs, d)
+              const due = h.frequency === 'weekdays' ? Number(fmt(d, 'i')) <= 5 : true
+              const future = d > today
+              return (
+                <button
+                  key={d}
+                  disabled={future}
+                  onClick={() => log(h, d, done ? 0 : Math.max(1, h.target))}
+                  aria-label={`${h.name} ${fmt(d, 'EEEE')}: ${done ? 'done' : 'not done'}`}
+                  className={cn(
+                    'mx-auto block h-8 w-full max-w-9 rounded-lg transition-all active:scale-90 disabled:cursor-not-allowed sm:h-7 sm:max-w-7',
+                    done ? 'bg-primary' : due ? 'bg-fill-strong hover:bg-line-strong' : 'bg-fill opacity-50',
+                    future && 'opacity-30',
+                  )}
+                />
+              )
+            })}
+          </Fragment>
+        ))}
       </div>
     </Card>
   )

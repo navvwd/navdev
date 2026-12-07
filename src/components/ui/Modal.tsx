@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion, useDragControls, type PanInfo } from 'framer-motion'
+import { AnimatePresence, m as motion, useDragControls, type PanInfo } from 'framer-motion'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button, IconButton } from './Button'

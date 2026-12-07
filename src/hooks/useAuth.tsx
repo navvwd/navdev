@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
+import type { Session } from '@supabase/auth-js'
 import { isCloudConfigured, supabase } from '../lib/supabase'
+import { clearSnapshots } from '../services/cache'
 
 interface AuthCtx {
   /** 'local' when Supabase is not configured: no account, data stays in this browser. */
@@ -54,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return error?.message ?? null
       },
       async signOut() {
+        await clearSnapshots()
         if (supabase) await supabase.auth.signOut()
       },
     }),

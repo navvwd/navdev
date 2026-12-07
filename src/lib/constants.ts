@@ -63,6 +63,7 @@ export const SOURCE_TYPES: { id: SourceType; label: string }[] = [
   { id: 'podcast', label: 'Podcast' },
   { id: 'book', label: 'Book' },
   { id: 'article', label: 'Article' },
+  { id: 'website', label: 'Website' },
   { id: 'course', label: 'Course' },
   { id: 'other', label: 'Other' },
 ]
@@ -71,18 +72,25 @@ export const KNOWLEDGE_CATEGORIES: { id: KnowledgeCategory; label: string }[] = 
   { id: 'marketing', label: 'Marketing' },
   { id: 'business', label: 'Business' },
   { id: 'technology', label: 'Technology' },
-  { id: 'ai', label: 'AI' },
-  { id: 'growth', label: 'Personal Growth' },
+  { id: 'ai', label: 'Artificial Intelligence' },
   { id: 'psychology', label: 'Psychology' },
+  { id: 'growth', label: 'Personal Growth' },
+  { id: 'software', label: 'Software Development' },
   { id: 'other', label: 'Other' },
 ]
 
+/** Offered statuses. 'to_try' is stored for "Not started" so existing entries keep working. */
 export const IMPL_STATUSES: { id: ImplStatus; label: string }[] = [
-  { id: 'to_try', label: 'To try' },
+  { id: 'to_try', label: 'Not started' },
   { id: 'in_progress', label: 'In progress' },
   { id: 'implemented', label: 'Implemented' },
-  { id: 'reference', label: 'Reference only' },
 ]
+export const IMPL_STATUS_LABEL: Record<ImplStatus, string> = {
+  to_try: 'Not started',
+  in_progress: 'In progress',
+  implemented: 'Implemented',
+  reference: 'Reference',
+}
 
 export const HABIT_CATEGORIES = ['Grooming', 'Health', 'Fitness', 'Mind', 'Learning', 'Focus', 'Sleep', 'Other']
 
@@ -107,22 +115,6 @@ export const QUOTES: { text: string; author: string }[] = [
   { text: 'Either you run the day or the day runs you.', author: 'Jim Rohn' },
   { text: 'Make each day your masterpiece.', author: 'John Wooden' },
   { text: 'What you do every day matters more than what you do once in a while.', author: 'Gretchen Rubin' },
-]
-
-/** Evergreen principles — not news. Rotated daily. */
-export const INSIGHTS: { tag: 'Marketing' | 'Business' | 'Technology'; text: string }[] = [
-  { tag: 'Marketing', text: 'Specific beats clever. A headline that names the exact customer and outcome usually outperforms a witty one.' },
-  { tag: 'Business', text: 'Cash flow is a leading indicator; profit is a lagging one. Review receivables weekly, not monthly.' },
-  { tag: 'Technology', text: 'Automate a process only after you have done it manually enough times to know where it actually breaks.' },
-  { tag: 'Marketing', text: 'Your best case study is the client whose “before” looks most like your next prospect.' },
-  { tag: 'Business', text: 'Follow-ups close deals. Most sales need several touches; most people stop after one or two.' },
-  { tag: 'Technology', text: 'Write the database schema before the UI. Good data models make features cheap later.' },
-  { tag: 'Marketing', text: 'Distribution is a product decision. Decide where customers will discover you before you build.' },
-  { tag: 'Business', text: 'Price on value delivered, not hours spent. Anchor proposals to the client’s outcome.' },
-  { tag: 'Technology', text: 'Backups you have never restored are hopes, not backups. Test a restore this month.' },
-  { tag: 'Marketing', text: 'Repurpose: one long-form idea can become a post, a thread, a short video and a newsletter section.' },
-  { tag: 'Business', text: 'A clear weekly team rhythm — priorities Monday, review Friday — removes most coordination overhead.' },
-  { tag: 'Technology', text: 'Measure before optimising. Most performance problems live in one or two hot paths.' },
 ]
 
 export const NAV_SHORTCUTS: Record<string, string> = {

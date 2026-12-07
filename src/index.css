@@ -228,6 +228,15 @@ a,
 .t-footnote { font-size: 13px; line-height: 18px; letter-spacing: -0.006em; }
 .t-caption { font-size: 12px; line-height: 16px; letter-spacing: 0; }
 
+/* Page entrance — CSS only (cheaper than a JS animation on every navigation) */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter {
+  animation: page-enter 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 ::selection {
   background: var(--accent-soft);
 }

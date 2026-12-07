@@ -1,19 +1,30 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DB, TableName } from '../types'
-import { TABLES } from '../types'
-import { emptyDB, type DataAdapter } from './adapter'
+import { OPTIONAL_TABLES, TABLES } from '../types'
+import type { LeanSupabase } from '../lib/supabase'
+import { emptyDB, WINDOWED, type DataAdapter } from './adapter'
 
 const PAGE = 1000
 
-async function selectAll(client: SupabaseClient, table: TableName) {
+type Filter = 'recent' | 'history' | 'all'
+
+class MissingTable extends Error {}
+
+async function select(client: LeanSupabase, table: TableName, filter: Filter, cutoff?: string) {
   const rows: unknown[] = []
+  const col = WINDOWED[table]
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await client
-      .from(table)
-      .select('*')
-      .order('created_at', { ascending: true })
-      .range(from, from + PAGE - 1)
-    if (error) throw new Error(`${table}: ${error.message}`)
+    let q = client.from(table).select('*')
+    if (filter !== 'all' && cutoff) {
+      if (table === 'tasks')
+        q = filter === 'recent' ? q.or(`date.is.null,date.gte.${cutoff},completed.eq.false`) : q.lt('date', cutoff).eq('completed', true)
+      else if (col) q = filter === 'recent' ? q.gte(col, cutoff) : q.lt(col, cutoff)
+    }
+    const { data, error } = await q.order('created_at', { ascending: true }).range(from, from + PAGE - 1)
+    if (error) {
+      // Table not created yet (migration pending) — PostgREST PGRST205 / Postgres 42P01.
+      if (error.code === 'PGRST205' || error.code === '42P01' || /could not find the table/i.test(error.message)) throw new MissingTable(table)
+      throw new Error(`${table}: ${error.message}`)
+    }
     rows.push(...(data ?? []))
     if (!data || data.length < PAGE) break
   }
@@ -21,16 +32,39 @@ async function selectAll(client: SupabaseClient, table: TableName) {
 }
 
 /** CLOUD MODE — Supabase/Postgres with Row Level Security (user_id = auth.uid()). */
-export function createSupabaseAdapter(client: SupabaseClient, userId: string): DataAdapter {
+export function createSupabaseAdapter(client: LeanSupabase, userId: string): DataAdapter {
   const withUser = <T extends object>(row: T) => ({ ...row, user_id: userId })
 
   return {
     mode: 'cloud',
-    async loadAll() {
-      const db = emptyDB()
-      const results = await Promise.all(TABLES.map((t) => selectAll(client, t)))
-      TABLES.forEach((t, i) => ((db as Record<string, unknown[]>)[t] = results[i]))
-      return db as DB
+    async loadAll(opts) {
+      const db = emptyDB() as Record<string, unknown[]>
+      const missing: TableName[] = []
+      await Promise.all(
+        TABLES.map(async (t) => {
+          try {
+            db[t] = await select(client, t, opts?.since ? 'recent' : 'all', opts?.since)
+          } catch (e) {
+            if (e instanceof MissingTable && OPTIONAL_TABLES.includes(t)) missing.push(t)
+            else throw e
+          }
+        }),
+      )
+      return { db: db as unknown as DB, missing }
+    },
+    async loadHistory(before) {
+      const out: Record<string, unknown[]> = {}
+      const tables = TABLES.filter((t) => t === 'tasks' || WINDOWED[t])
+      await Promise.all(
+        tables.map(async (t) => {
+          try {
+            out[t] = await select(client, t, 'history', before)
+          } catch (e) {
+            if (!(e instanceof MissingTable)) throw e
+          }
+        }),
+      )
+      return out as Partial<DB>
     },
     async insert(table, row) {
       const { error } = await client.from(table).insert(withUser(row))

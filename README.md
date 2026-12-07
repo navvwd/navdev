@@ -22,7 +22,7 @@ npm run build      # typecheck + production build
 ### Enabling Supabase
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/0001_navdev_schema.sql` in the SQL editor (or `supabase db push`).
+2. Run the files in `supabase/migrations/` in order (`0001_…`, then `0002_…`) in the SQL editor, or `supabase db push`. Migrations are additive and safe to re-run.
 3. Copy `.env.example` to `.env.local` and fill in the URL and anon key.
 4. Restart `npm run dev`, then create an account.
 5. If you used local mode before, go to **Settings → Data** and choose **Move local data to cloud**. You can also export JSON in local mode and import it after signing in.
@@ -60,3 +60,10 @@ supabase/migrations/
 - **Reminders** (night planning, morning briefing, focus end) use the browser Notification API. They fire only while NAVDEV is open in a tab and only if permission is granted; there is no push server.
 - **Daily discovery** shows built-in evergreen principles, labelled *Sample content*. No live news source is connected.
 - Time zone defaults to `Asia/Kolkata` and can be changed in Settings. Before 4 AM, Night Review still belongs to the day that just ended.
+
+## Notifications
+
+Reminders (night planning, morning briefing, the five prayers, optional Tahajjud, task deadlines, overdue tasks, client follow-ups, pending payments) are configured in **Settings → Notifications**, in the profile's time zone (default Asia/Kolkata).
+
+- They are checked while NAVDEV is open — a browser tab (also in the background) or the Home Screen app. Each reminder is delivered once (deduplicated across tabs and devices) and saved to the in-app notification center (bell icon).
+- `public/sw.js` delivers system notifications (required on iPhone, where web notifications only work once NAVDEV is added to the Home Screen) and is ready for a Web Push backend, but **no push server is configured** — nothing is delivered while NAVDEV is fully closed.

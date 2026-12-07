@@ -121,3 +121,16 @@ export function useHabitLog() {
     [db.habit_logs, insert, update, remove],
   )
 }
+
+/** Tahajjud — one voluntary record per date, independent from the five obligatory prayers. */
+export function useTahajjud() {
+  const { db, insert, update } = useData()
+  return useCallback(
+    async (date: string, patch: { completed?: boolean; time?: string | null; notes?: string }) => {
+      const rec = db.tahajjud_records.find((t) => t.date === date)
+      if (rec) return update('tahajjud_records', rec.id, patch)
+      return !!(await insert('tahajjud_records', { date, completed: true, time: null, notes: '', ...patch }))
+    },
+    [db.tahajjud_records, insert, update],
+  )
+}

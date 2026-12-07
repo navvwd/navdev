@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Cloud, HardDrive, Keyboard, MoreHorizontal, Plus, Search, Timer } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { NAV_ITEMS } from './nav'
@@ -9,12 +9,14 @@ import { useAuth } from '../hooks/useAuth'
 import { useUI } from '../hooks/useUI'
 import { useShortcuts } from '../hooks/useShortcuts'
 import { useReminders } from '../hooks/useNotifications'
+import { usePrefetchRoutes } from '../routes'
 import { CommandPalette } from '../components/CommandPalette'
 import { FocusPill, FocusTimerModal } from '../components/FocusTimer'
 import { ShortcutsHelp } from '../components/ShortcutsHelp'
 import { Button, IconButton } from '../components/ui/Button'
 import { Modal } from '../components/ui/Modal'
 import { BrandMark } from '../components/BrandMark'
+import { NotificationBell, NotificationCenter } from '../components/NotificationCenter'
 
 function Logo({ className }: { className?: string }) {
   return (
@@ -47,9 +49,11 @@ const spring = { type: 'spring', stiffness: 520, damping: 40 } as const
 export function AppShell() {
   useShortcuts()
   useReminders()
+  usePrefetchRoutes()
   const { openTask, setSearchOpen, setFocusOpen, setShortcutsOpen } = useUI()
   const loc = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  const [inboxOpen, setInboxOpen] = useState(false)
   const moreActive = MOBILE_MORE.some((n) => loc.pathname.startsWith(n.to))
   const current = NAV_ITEMS.find((n) => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to)))
   const [scrolled, setScrolled] = useState(false)
@@ -106,6 +110,7 @@ export function AppShell() {
             <IconButton label="Focus timer (F)" onClick={() => setFocusOpen(true)} className="size-8 bg-fill-strong text-accent">
               <Timer className="size-4" />
             </IconButton>
+            <NotificationBell onOpen={() => setInboxOpen(true)} className="size-8 bg-fill-strong text-accent" />
             <IconButton label="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)} className="size-8 bg-fill-strong text-accent">
               <Keyboard className="size-4" />
             </IconButton>
@@ -121,7 +126,7 @@ export function AppShell() {
           scrolled ? 'glass-bar shadow-[0_0.5px_0_var(--line)]' : 'bg-transparent',
         )}
       >
-        <div className="relative flex h-14 items-center justify-between px-4">
+        <div className="relative flex h-14 items-center justify-between gap-2 px-4">
         <motion.span animate={{ opacity: scrolled ? 0 : 1 }} transition={{ duration: 0.2 }}>
           <Logo />
         </motion.span>
@@ -135,6 +140,7 @@ export function AppShell() {
           {current?.label === 'Daily Planner' ? 'Planner' : current?.label}
         </motion.span>
         <div className="flex items-center gap-1.5">
+          <NotificationBell onOpen={() => setInboxOpen(true)} className="glass size-9 text-ink" />
           <IconButton label="Search" onClick={() => setSearchOpen(true)} className="glass size-9 text-ink">
             <Search className="size-[18px]" />
           </IconButton>
@@ -149,18 +155,13 @@ export function AppShell() {
       </header>
 
       <main className="md:pl-[264px]">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={loc.pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-            className="mx-auto w-full max-w-[1120px] px-4 pt-5 pb-32 sm:px-8 sm:pt-10 md:pb-16"
-          >
-            <Outlet />
-          </motion.div>
-        </AnimatePresence>
+        {/* No exit animation: the next page starts rendering immediately instead of waiting ~220 ms. */}
+        <div
+          key={loc.pathname}
+          className="page-enter mx-auto w-full max-w-[1120px] px-4 pt-4 pb-[calc(112px+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 md:px-8 md:pt-10 md:pb-16"
+        >
+          <Outlet />
+        </div>
       </main>
 
       {/* Mobile — floating Liquid Glass tab bar */}
@@ -224,6 +225,7 @@ export function AppShell() {
         </div>
       </Modal>
 
+      <NotificationCenter open={inboxOpen} onClose={() => setInboxOpen(false)} />
       <CommandPalette />
       <FocusTimerModal />
       <FocusPill />

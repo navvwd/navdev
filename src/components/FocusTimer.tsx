@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { Pause, Play, Square, Timer } from 'lucide-react'
 import type { Pillar } from '../types'
 import { PILLARS } from '../lib/constants'
@@ -125,7 +125,7 @@ export function FocusPill() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 10, scale: 0.95 }}
           onClick={() => setFocusOpen(true)}
-          className="fixed right-4 bottom-[96px] z-40 flex items-center gap-2 rounded-full bg-accent py-2.5 pr-4 pl-3.5 text-[15px] font-semibold text-accent-ink shadow-pop md:bottom-6"
+          className="fixed right-4 bottom-[calc(86px+max(14px,env(safe-area-inset-bottom)))] z-40 flex items-center gap-2 rounded-full bg-accent py-2.5 pr-4 pl-3.5 text-[15px] font-semibold text-accent-ink shadow-pop md:bottom-6"
           aria-label="Open focus timer"
         >
           <Timer className={cn('size-4', !focus.paused && 'animate-pulse')} />

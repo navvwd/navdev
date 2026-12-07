@@ -9,15 +9,17 @@ import { AppShell } from './layouts/AppShell'
 import { AuthPage } from './pages/AuthPage'
 import { OverviewPage } from './features/dashboard/OverviewPage'
 import { Button } from './components/ui/Button'
-import { Spinner } from './components/ui/Misc'
+import { PageSkeleton, Spinner } from './components/ui/Misc'
 
-const PlannerPage = lazy(() => import('./features/planner/PlannerPage'))
-const DeenPage = lazy(() => import('./features/deen/DeenPage'))
-const CompanyPage = lazy(() => import('./features/company/CompanyPage'))
-const KnowledgePage = lazy(() => import('./features/knowledge/KnowledgePage'))
-const HabitsPage = lazy(() => import('./features/habits/HabitsPage'))
-const InsightsPage = lazy(() => import('./features/insights/InsightsPage'))
-const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+import { routeLoaders } from './routes'
+
+const PlannerPage = lazy(routeLoaders.planner)
+const DeenPage = lazy(routeLoaders.deen)
+const CompanyPage = lazy(routeLoaders.company)
+const KnowledgePage = lazy(routeLoaders.knowledge)
+const HabitsPage = lazy(routeLoaders.habits)
+const InsightsPage = lazy(routeLoaders.insights)
+const SettingsPage = lazy(routeLoaders.settings)
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function FullScreen({ children }: { children: ReactNode }) {
@@ -69,13 +71,7 @@ function Loaded({ children }: { children: ReactNode }) {
 }
 
 const page = (el: ReactNode) => (
-  <Suspense
-    fallback={
-      <div className="flex justify-center py-24">
-        <Spinner />
-      </div>
-    }
-  >
+  <Suspense fallback={<PageSkeleton />}>
     {el}
   </Suspense>
 )

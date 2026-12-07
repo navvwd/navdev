@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { BookOpen, Pencil, Trash2 } from 'lucide-react'
 import type { PrayerName, QuranRecord } from '../../types'
 import { useData } from '../../hooks/useData'
@@ -14,6 +14,7 @@ import { Button, IconButton } from '../../components/ui/Button'
 import { Input, TextArea } from '../../components/ui/Field'
 import { Modal, ConfirmDialog } from '../../components/ui/Modal'
 import { AnimatedNumber } from '../../components/ui/Progress'
+import { TahajjudCard } from './TahajjudCard'
 
 export default function DeenPage() {
   const { today } = useData()
@@ -31,6 +32,7 @@ export default function DeenPage() {
           <SalahWeek date={date} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
+          <TahajjudCard date={date} />
           <QuranCard date={date} />
         </div>
       </div>
@@ -126,12 +128,12 @@ function SalahWeek({ date }: { date: string }) {
   const last30 = rangeDays(date, 30)
   const total30 = last30.reduce((a, d) => a + salahCount(db.salah_records, d), 0)
   return (
-    <Card title="This week" subtitle={`${fmt(days[0], 'd MMM')} – ${fmt(days[6], 'd MMM')}`}>
+    <Card title="Salah this week" subtitle={`${fmt(days[0], 'd MMM')} – ${fmt(days[6], 'd MMM')}`}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[360px] text-center">
+        <table className="w-full table-fixed text-center">
           <thead>
             <tr className="text-[11.5px] text-subtle">
-              <th className="w-16" />
+              <th className="w-[58px] sm:w-16" />
               {days.map((d) => (
                 <th key={d} className={cn('pb-2 font-medium', d === date && 'text-ink')}>
                   {fmt(d, 'EEEEE')}
@@ -161,7 +163,7 @@ function SalahWeek({ date }: { date: string }) {
         </table>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4">
-        <Stat label="This week" value={<><AnimatedNumber value={total} /> <span className="text-[15px] text-subtle">/ 35</span></>} />
+        <Stat label="This week" value={<><AnimatedNumber value={total} /> <span className="text-[15px] text-subtle">/ 35</span></>} hint="Obligatory prayers" />
         <Stat label="Last 30 days" value={<><AnimatedNumber value={Math.round((total30 / 150) * 100)} suffix="%" /></>} hint={`${total30} of 150 marked`} />
       </div>
     </Card>

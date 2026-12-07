@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion, useMotionValue, useTransform, animate, type PanInfo } from 'framer-motion'
+import { m as motion, useMotionValue, useTransform, animate, type PanInfo } from 'framer-motion'
 import { Check, Clock, Trash2 } from 'lucide-react'
 import type { Task } from '../types'
 import { COMPANY_CATEGORY_LABEL, PILLAR_LABEL } from '../lib/constants'

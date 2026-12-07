@@ -43,7 +43,10 @@ export function clearLocalDB() {
 export const localAdapter: DataAdapter = {
   mode: 'local',
   async loadAll() {
-    return readLocalDB()
+    return { db: readLocalDB(), missing: [] }
+  },
+  async loadHistory() {
+    return {}
   },
   async insert(table, row) {
     write(table, [...read(table), row])

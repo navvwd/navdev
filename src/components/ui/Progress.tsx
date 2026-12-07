@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { animate, motion, useReducedMotion } from 'framer-motion'
+import { animate, m as motion, useReducedMotion } from 'framer-motion'
 import { cn } from '../../lib/cn'
 
 export function AnimatedNumber({ value, suffix = '', className }: { value: number; suffix?: string; className?: string }) {

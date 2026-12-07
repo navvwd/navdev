@@ -137,13 +137,15 @@ export interface BusinessLog extends BaseRow {
   notes: string
 }
 
-export type SourceType = 'youtube' | 'substack' | 'podcast' | 'book' | 'article' | 'course' | 'other'
-export type KnowledgeCategory = 'marketing' | 'business' | 'technology' | 'ai' | 'growth' | 'psychology' | 'other'
+export type SourceType = 'youtube' | 'substack' | 'podcast' | 'book' | 'article' | 'website' | 'course' | 'other'
+export type KnowledgeCategory = 'marketing' | 'business' | 'technology' | 'ai' | 'psychology' | 'growth' | 'software' | 'other'
+/** 'to_try' is stored for "Not started" (kept for compatibility with existing rows); 'reference' is legacy. */
 export type ImplStatus = 'to_try' | 'in_progress' | 'implemented' | 'reference'
 
 export interface LearningEntry extends BaseRow {
   date: string
   topic: string
+  title: string
   source_type: SourceType
   source: string
   url: string
@@ -151,7 +153,48 @@ export interface LearningEntry extends BaseRow {
   learned: string
   takeaway: string
   implementation: string
+  implementation_notes: string
   status: ImplStatus
+}
+
+/** Tahajjud — voluntary night prayer. Stored separately from the five obligatory prayers. */
+export interface TahajjudRecord extends BaseRow {
+  date: string
+  completed: boolean
+  time: string | null
+  notes: string
+}
+
+export interface TimedToggle {
+  on: boolean
+  time: string // HH:mm
+}
+
+export interface NotifyPrefs {
+  salah: Record<PrayerName, TimedToggle>
+  tahajjud: TimedToggle
+  deadlines: boolean
+  deadline_lead: number // minutes before a task's due time
+  overdue: boolean
+  followups: boolean
+  payments: boolean
+  digest_time: string // HH:mm — when overdue / follow-up / payment reminders are sent
+}
+
+export interface NotificationSettings extends BaseRow {
+  enabled: boolean
+  prefs: Partial<NotifyPrefs>
+}
+
+export type NotificationKind = 'planning' | 'salah' | 'tahajjud' | 'task' | 'followup' | 'payment' | 'system'
+
+export interface AppNotification extends BaseRow {
+  dedupe_key: string
+  kind: NotificationKind
+  title: string
+  body: string
+  link: string
+  read_at: string | null
 }
 
 export type HabitFrequency = 'daily' | 'weekdays' | 'weekly'
@@ -208,6 +251,9 @@ export interface TableMap {
   habit_logs: HabitLog
   focus_sessions: FocusSession
   weekly_reviews: WeeklyReview
+  tahajjud_records: TahajjudRecord
+  notification_settings: NotificationSettings
+  notifications: AppNotification
 }
 
 export type TableName = keyof TableMap
@@ -231,4 +277,10 @@ export const TABLES: TableName[] = [
   'habit_logs',
   'focus_sessions',
   'weekly_reviews',
+  'tahajjud_records',
+  'notification_settings',
+  'notifications',
 ]
+
+/** Tables added after the first release. If the database has not been migrated yet they load as empty. */
+export const OPTIONAL_TABLES: TableName[] = ['tahajjud_records', 'notification_settings', 'notifications']

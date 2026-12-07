@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 
 type Kind = 'success' | 'error' | 'info'
@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(86px+max(14px,env(safe-area-inset-bottom)))] z-[70] flex flex-col items-center gap-2 px-4 md:bottom-6"
       >
         <AnimatePresence initial={false}>
           {items.map((t) => (

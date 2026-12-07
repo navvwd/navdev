@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { fmt, relativeDay, shiftDate } from '../../lib/date'
@@ -21,7 +21,7 @@ export function Card({
   as?: 'section' | 'div' | 'article'
 }) {
   return (
-    <Tag className={cn('glass-card rounded-[28px] p-5 sm:p-6', className)}>
+    <Tag className={cn('glass-card min-w-0 rounded-[26px] p-4 min-[375px]:p-5 sm:rounded-[28px] sm:p-6', className)}>
       {(title || action) && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -148,7 +148,7 @@ export function Segmented<T extends string>({
             aria-selected={active}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative h-[32px] min-w-0 flex-1 shrink-0 rounded-full px-2 text-[13px] font-semibold whitespace-nowrap transition-colors sm:h-[30px] sm:flex-none sm:px-4',
+              'relative h-[32px] min-w-fit flex-1 shrink-0 rounded-full px-3 text-[13px] font-semibold whitespace-nowrap transition-colors sm:h-[30px] sm:flex-none sm:px-4',
               active ? 'text-ink' : 'text-muted hover:text-ink',
             )}
           >
@@ -275,4 +275,21 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
   return <h3 className={cn('mb-2 text-[13px] font-medium tracking-[0.01em] text-muted uppercase', className)}>{children}</h3>
+}
+
+/** Lightweight placeholder shown while a page chunk loads — matches the page header + card rhythm. */
+export function PageSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading" className="animate-pulse">
+      <div className="mb-7 sm:mb-9">
+        <div className="h-9 w-48 rounded-xl bg-fill-strong sm:h-11" />
+        <div className="mt-3 h-4 w-72 max-w-full rounded-lg bg-fill" />
+      </div>
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+        {[0, 1].map((i) => (
+          <div key={i} className="glass-card h-48 rounded-[28px]" />
+        ))}
+      </div>
+    </div>
+  )
 }

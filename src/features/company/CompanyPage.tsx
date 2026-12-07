@@ -1,8 +1,9 @@
 import { useSearchParams } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { useData } from '../../hooks/useData'
 import { COMPANY_CATEGORIES } from '../../lib/constants'
-import { rangeDays } from '../../lib/date'
+import { rangeDays, relativeDay } from '../../lib/date'
+import { cn } from '../../lib/cn'
 import { money, payState } from '../../utils/stats'
 import { Card, PageHeader, Segmented, Stat } from '../../components/ui/Misc'
 import { ProgressBar } from '../../components/ui/Progress'
@@ -159,8 +160,8 @@ function CompanyOverview() {
                   {c.name}
                   {c.company && <span className="text-muted"> · {c.company}</span>}
                 </span>
-                <span className={c.next_follow_up! < today ? 'text-[13px] text-danger' : 'text-[13px] text-muted'}>
-                  {c.next_follow_up === today ? 'Today' : c.next_follow_up}
+                <span className={cn('shrink-0 text-[13px] whitespace-nowrap', c.next_follow_up! < today ? 'text-danger' : 'text-muted')}>
+                  {relativeDay(c.next_follow_up!, today)}
                 </span>
               </li>
             ))}

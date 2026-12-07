@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { ArrowRight, Sun } from 'lucide-react'
 import { useData } from '../../hooks/useData'
 import { usePlan, useSalah, useHabitLog } from '../../hooks/useDomain'

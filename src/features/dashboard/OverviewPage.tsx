@@ -1,10 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
 import { ArrowRight, BookOpen, Moon, Plus, Sun, Target, Timer } from 'lucide-react'
 import { useData } from '../../hooks/useData'
 import { useUI } from '../../hooks/useUI'
 import { useSalah } from '../../hooks/useDomain'
-import { PILLARS, PRAYERS, QUOTES, INSIGHTS } from '../../lib/constants'
+import { PILLARS, PRAYERS, QUOTES } from '../../lib/constants'
 import { dayOfYear, fmt, greeting, nowHM } from '../../lib/date'
 import { cn } from '../../lib/cn'
 import {
@@ -50,9 +51,14 @@ export function OverviewPage() {
   const cliPendingAmt = cliPending.reduce((a, p) => a + p.amount, 0)
   const bizTasks = todays.filter((t) => t.pillar === 'company')
 
+  const narrow = useNarrow()
   const doy = dayOfYear(today)
   const quote = QUOTES[doy % QUOTES.length]
-  const insight = INSIGHTS[doy % INSIGHTS.length]
+  // Real entries only: the most recent thing you saved to your library.
+  const latestLearning = db.learning_entries.reduce<(typeof db.learning_entries)[number] | null>(
+    (best, e) => (!best || e.date > best.date || (e.date === best.date && e.created_at > best.created_at) ? e : best),
+    null,
+  )
 
   const name = profile.display_name.trim()
   const focus = plan?.focus?.trim() || profile.focus_statement
@@ -129,8 +135,8 @@ export function OverviewPage() {
         </Card>
 
         <Card title="Daily progress" subtitle={`${overall.done} of ${overall.total} planned items`}>
-          <div className="flex items-center gap-6">
-            <ActivityRings values={PILLARS.map((p) => pct(pillars[p.id]))} size={140} stroke={12}>
+          <div className="flex items-center gap-4 min-[375px]:gap-6">
+            <ActivityRings values={PILLARS.map((p) => pct(pillars[p.id]))} size={narrow ? 112 : 140} stroke={narrow ? 10 : 12}>
               <AnimatedNumber value={pct(overall)} suffix="%" className="text-[22px] font-bold tracking-tight" />
             </ActivityRings>
             <ul className="flex min-w-0 flex-1 flex-col gap-3">
@@ -276,11 +282,36 @@ export function OverviewPage() {
           <blockquote className="text-[19px] leading-snug font-semibold tracking-[-0.02em]">“{quote.text}”</blockquote>
           <figcaption className="mt-1.5 text-[13px] text-muted">— {quote.author}</figcaption>
         </figure>
-        <div className="sm:border-l sm:border-line sm:pl-5">
-          <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">{insight.tag} principle</p>
-          <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{insight.text}</p>
+        <div className="min-w-0 sm:border-l sm:border-line sm:pl-5">
+          <p className="text-[12px] font-semibold tracking-wide text-accent uppercase">From your library</p>
+          {latestLearning ? (
+            <Link to="/knowledge" className="mt-1.5 block hover:opacity-80">
+              <p className="text-[14.5px] font-semibold break-words">{latestLearning.title.trim() || latestLearning.topic}</p>
+              <p className="mt-0.5 line-clamp-3 text-[14px] leading-relaxed text-muted">{latestLearning.takeaway || latestLearning.learned}</p>
+            </Link>
+          ) : (
+            <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
+              Nothing saved yet.{' '}
+              <Link to="/knowledge" className="font-medium text-accent">
+                Add your first insight
+              </Link>
+            </p>
+          )}
         </div>
       </section>
     </div>
   )
+}
+
+/** True on very small phones (< 360px wide). */
+function useNarrow() {
+  const q = '(max-width: 359px)'
+  const [narrow, setNarrow] = useState(() => matchMedia(q).matches)
+  useEffect(() => {
+    const mq = matchMedia(q)
+    const on = () => setNarrow(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return narrow
 }

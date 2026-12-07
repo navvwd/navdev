@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Check, CheckCircle2, Moon, Plus } from 'lucide-react'
 import type { CompanyCategory, Task } from '../../types'
 import { useData } from '../../hooks/useData'

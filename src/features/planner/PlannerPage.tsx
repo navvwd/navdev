@@ -151,11 +151,11 @@ function DayView() {
           >
             <div className="-mx-2 flex flex-col">
               {carried.map((t) => (
-                <div key={t.id} className="flex items-center gap-2">
+                <div key={t.id} className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
                   <ul className="min-w-0 flex-1">
                     <TaskItem task={t} showDate />
                   </ul>
-                  <Button size="sm" variant="ghost" onClick={() => setRank(t, null, today)}>
+                  <Button size="sm" variant="ghost" className="-mt-1.5 mb-1.5 ml-[38px] self-start sm:m-0 sm:self-auto" onClick={() => setRank(t, null, today)}>
                     Move to today
                   </Button>
                 </div>

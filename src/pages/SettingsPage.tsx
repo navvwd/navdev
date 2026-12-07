@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Cloud, Download, HardDrive, Keyboard, LogOut, Upload } from 'lucide-react'
-import type { DB, Profile, ThemePref } from '../types'
+import type { DB, NotifyPrefs, Profile, ThemePref } from '../types'
 import { TABLES } from '../types'
 import { useData } from '../hooks/useData'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { useUI } from '../hooks/useUI'
-import { notify, usePermission } from '../hooks/useNotifications'
+import { useNotifySettings, usePermission } from '../hooks/useNotifications'
+import { isIOS, isStandalone, showSystemNotification } from '../lib/notify'
+import { PRAYERS } from '../lib/constants'
 import { clearLocalDB, hasLocalData, readLocalDB } from '../services/localAdapter'
 import { TIMEZONES } from '../lib/date'
 import { Badge, Card, PageHeader, Segmented, Toggle } from '../components/ui/Misc'
@@ -24,7 +26,7 @@ export default function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-3xl flex-col gap-5">
+      <div className="flex max-w-3xl flex-col gap-4 sm:gap-5">
         <ProfileCard />
 
         <Card title="Appearance & region">
@@ -54,7 +56,7 @@ export default function SettingsPage() {
           </div>
         </Card>
 
-        <RemindersCard />
+        <NotificationsCard />
         <DataCard />
 
         <Card title="Keyboard shortcuts">
@@ -69,12 +71,12 @@ export default function SettingsPage() {
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0 flex-1 basis-[140px]">
         <p className="text-[14.5px]">{label}</p>
         {hint && <p className="text-[12.5px] text-muted">{hint}</p>}
       </div>
-      {children}
+      <div className="ml-auto flex shrink-0 items-center">{children}</div>
     </div>
   )
 }
@@ -110,17 +112,30 @@ function ProfileCard() {
   )
 }
 
-function RemindersCard() {
-  const { profile, update } = useData()
+const LEADS = [10, 15, 30, 60]
+
+function NotificationsCard() {
+  const { profile, update, insert, missing } = useData()
   const { perm, request } = usePermission()
+  const { enabled, prefs, save, available } = useNotifySettings()
   const { toast } = useToast()
-  const patch = (p: Partial<Profile>) => update('profiles', profile.id, p)
+  const patchProfile = (p: Partial<Profile>) => update('profiles', profile.id, p)
+  const setPrefs = (p: Partial<NotifyPrefs>) => save({ prefs: p })
+  const iosNeedsInstall = isIOS() && !isStandalone()
+
+  async function test() {
+    const key = `test:${Date.now()}`
+    if (!missing.includes('notifications'))
+      await insert('notifications', { dedupe_key: key, kind: 'system', title: 'Test notification', body: 'NAVDEV notifications are working.', link: '/settings', read_at: null }, { silent: true })
+    const shown = await showSystemNotification('Test notification', 'NAVDEV notifications are working.', { tag: key, url: '/settings' })
+    toast(shown ? 'Test notification sent' : 'Added to your in-app notifications. Allow browser notifications to also get system alerts.', shown ? 'success' : 'info')
+  }
 
   return (
     <Card
       title={
         <span className="flex items-center gap-2">
-          <Bell className="size-4 text-muted" /> Reminders
+          <Bell className="size-4 text-muted" /> Notifications
         </span>
       }
       action={
@@ -131,53 +146,171 @@ function RemindersCard() {
         ) : perm === 'unsupported' ? (
           <Badge>Not supported</Badge>
         ) : (
-          <Badge tone="warn">Not enabled</Badge>
+          <Badge tone="warn">Not allowed yet</Badge>
         )
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
+        {!available && (
+          <p className="rounded-xl bg-warn-soft p-3.5 text-[13.5px] text-warn">Notification preferences need a one-time database update. Planning reminders below still work.</p>
+        )}
+        <Row label="Enable notifications" hint="Master switch for every reminder below">
+          <Toggle checked={enabled} onChange={(v) => save({ enabled: v })} label="Enable notifications" />
+        </Row>
+
         {perm === 'default' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-fill p-3.5">
-            <p className="text-[13.5px] text-muted">Allow browser notifications to receive planning reminders.</p>
+          <div className="flex flex-col gap-3 rounded-2xl bg-fill p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[13.5px] text-muted">Allow system notifications so reminders reach you outside the app. In-app notifications work either way.</p>
             <Button
               size="sm"
               variant="primary"
+              className="shrink-0"
               onClick={async () => {
                 const p = await request()
-                toast(p === 'granted' ? 'Notifications enabled' : 'Notifications were not allowed', p === 'granted' ? 'success' : 'info')
+                toast(p === 'granted' ? 'Notifications allowed' : 'Notifications were not allowed — in-app notifications still work', p === 'granted' ? 'success' : 'info')
               }}
             >
-              Enable notifications
+              Allow notifications
             </Button>
           </div>
         )}
-        {perm === 'denied' && <p className="rounded-xl bg-danger-soft p-3.5 text-[13.5px] text-danger">Notifications are blocked for this site. Allow them in your browser’s site settings, then reload.</p>}
-        {perm === 'unsupported' && <p className="rounded-xl bg-fill p-3.5 text-[13.5px] text-muted">This browser doesn’t support notifications. Reminders won’t be delivered.</p>}
+        {perm === 'denied' && (
+          <p className="rounded-xl bg-danger-soft p-3.5 text-[13.5px] text-danger">
+            System notifications are blocked for this site. Reminders will still appear in the in-app notification center. To get alerts, allow notifications in your browser’s site settings, then come back.
+          </p>
+        )}
+        {perm === 'unsupported' && (
+          <p className="rounded-xl bg-fill p-3.5 text-[13.5px] text-muted">
+            {iosNeedsInstall
+              ? 'On iPhone, notifications work once NAVDEV is on your Home Screen: tap Share → Add to Home Screen, open it from there, then allow notifications here.'
+              : 'This browser doesn’t support system notifications. Reminders will appear in the in-app notification center.'}
+          </p>
+        )}
 
-        <Row label="Night planning" hint="Review today and plan tomorrow">
-          <div className="flex items-center gap-3">
-            <input type="time" aria-label="Night planning time" value={profile.night_time} onChange={(e) => e.target.value && patch({ night_time: e.target.value })} className="h-9 rounded-lg border border-transparent bg-fill-strong px-2 text-[13.5px] outline-none" />
-            <Toggle checked={profile.notify_night} onChange={(v) => patch({ notify_night: v })} label="Night planning reminder" />
-          </div>
-        </Row>
-        <Row label="Morning briefing" hint="Start the day with your plan">
-          <div className="flex items-center gap-3">
-            <input type="time" aria-label="Morning briefing time" value={profile.morning_time} onChange={(e) => e.target.value && patch({ morning_time: e.target.value })} className="h-9 rounded-lg border border-transparent bg-fill-strong px-2 text-[13.5px] outline-none" />
-            <Toggle checked={profile.notify_morning} onChange={(v) => patch({ notify_morning: v })} label="Morning briefing reminder" />
-          </div>
-        </Row>
-        {perm === 'granted' && (
-          <div>
-            <Button size="sm" onClick={() => (notify('NAVDEV test', 'Reminders are working.') ? toast('Test notification sent') : toast('The browser did not show the notification', 'error'))}>
-              Send test notification
-            </Button>
-          </div>
-        )}
+        <Group title="Daily planning">
+          <ReminderRow label="Night planning" hint="Review today, plan tomorrow" time={profile.night_time} on={profile.notify_night} onTime={(t) => patchProfile({ night_time: t })} onToggle={(v) => patchProfile({ notify_night: v })} />
+          <ReminderRow label="Morning briefing" hint="Start the day with your plan" time={profile.morning_time} on={profile.notify_morning} onTime={(t) => patchProfile({ morning_time: t })} onToggle={(v) => patchProfile({ notify_morning: v })} />
+        </Group>
+
+        <Group title="Salah" hint="Fixed daily times — adjust them as prayer times shift through the year. Skipped if you’ve already marked the prayer.">
+          {PRAYERS.map((p) => (
+            <ReminderRow
+              key={p.id}
+              label={p.label}
+              time={prefs.salah[p.id].time}
+              on={prefs.salah[p.id].on}
+              disabled={!available}
+              onTime={(t) => setPrefs({ salah: { ...prefs.salah, [p.id]: { ...prefs.salah[p.id], time: t } } })}
+              onToggle={(v) => setPrefs({ salah: { ...prefs.salah, [p.id]: { ...prefs.salah[p.id], on: v } } })}
+            />
+          ))}
+          <ReminderRow
+            label="Tahajjud"
+            hint="Optional · voluntary"
+            time={prefs.tahajjud.time}
+            on={prefs.tahajjud.on}
+            disabled={!available}
+            onTime={(t) => setPrefs({ tahajjud: { ...prefs.tahajjud, time: t } })}
+            onToggle={(v) => setPrefs({ tahajjud: { ...prefs.tahajjud, on: v } })}
+          />
+        </Group>
+
+        <Group title="Tasks & company">
+          <Row label="Upcoming deadlines" hint="Tasks with a due time today">
+            <div className="flex items-center gap-3">
+              <select
+                aria-label="Remind before deadline"
+                value={prefs.deadline_lead}
+                disabled={!available}
+                onChange={(e) => setPrefs({ deadline_lead: Number(e.target.value) })}
+                className="h-9 rounded-lg bg-fill-strong px-2 text-[13.5px] outline-none"
+              >
+                {LEADS.map((m) => (
+                  <option key={m} value={m}>
+                    {m} min before
+                  </option>
+                ))}
+              </select>
+              <Toggle checked={prefs.deadlines} onChange={(v) => available && setPrefs({ deadlines: v })} label="Upcoming deadline reminders" />
+            </div>
+          </Row>
+          <Row label="Overdue tasks">
+            <Toggle checked={prefs.overdue} onChange={(v) => available && setPrefs({ overdue: v })} label="Overdue task reminders" />
+          </Row>
+          <Row label="Client follow-ups" hint="Active clients and prospects due for follow-up">
+            <Toggle checked={prefs.followups} onChange={(v) => available && setPrefs({ followups: v })} label="Client follow-up reminders" />
+          </Row>
+          <Row label="Pending payments" hint="Client payments due and salaries due within 2 days">
+            <Toggle checked={prefs.payments} onChange={(v) => available && setPrefs({ payments: v })} label="Pending payment reminders" />
+          </Row>
+          <Row label="Daily summary time" hint="When overdue, follow-up and payment reminders are sent">
+            <TimeInput label="Daily summary time" value={prefs.digest_time} disabled={!available} onChange={(t) => setPrefs({ digest_time: t })} />
+          </Row>
+        </Group>
+
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <Button size="sm" icon={<Bell className="size-4" />} onClick={test}>
+            Send test notification
+          </Button>
+          <span className="text-[12.5px] text-muted">Time zone: {profile.timezone}</span>
+        </div>
         <p className="text-[12.5px] leading-relaxed text-subtle">
-          Reminders use your selected time zone ({profile.timezone}) and are shown only while NAVDEV is open in a browser tab. There is no background push service yet.
+          Reminders are checked while NAVDEV is open — in a browser tab (even in the background) or as a Home Screen app. Each one is delivered once and also saved to the in-app notification center. There is no push server yet, so nothing is delivered while NAVDEV is fully closed.
         </p>
       </div>
     </Card>
+  )
+}
+
+function Group({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div>
+        <p className="text-[13px] font-semibold tracking-wide text-muted uppercase">{title}</p>
+        {hint && <p className="mt-0.5 text-[12.5px] text-subtle">{hint}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function TimeInput({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return (
+    <input
+      type="time"
+      aria-label={label}
+      value={value}
+      disabled={disabled}
+      onChange={(e) => e.target.value && onChange(e.target.value)}
+      className="h-9 w-[136px] rounded-lg border border-transparent bg-fill-strong px-2.5 text-[13.5px] tabular outline-none focus:border-accent disabled:opacity-50 sm:w-[124px]"
+    />
+  )
+}
+
+function ReminderRow({
+  label,
+  hint,
+  time,
+  on,
+  onTime,
+  onToggle,
+  disabled,
+}: {
+  label: string
+  hint?: string
+  time: string
+  on: boolean
+  onTime: (t: string) => void
+  onToggle: (v: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <Row label={label} hint={hint}>
+      <div className="flex items-center gap-3">
+        <TimeInput label={`${label} time`} value={time} disabled={disabled} onChange={onTime} />
+        <Toggle checked={on} onChange={(v) => !disabled && onToggle(v)} label={`${label} reminder`} />
+      </div>
+    </Row>
   )
 }
 
