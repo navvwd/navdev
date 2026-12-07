@@ -1,0 +1,12 @@
+node_modules
+dist
+*.log
+tsconfig.tsbuildinfo
+
+# Environment & credentials — never commit
+.env
+.env.*
+!.env.example
+
+# Vercel local link
+.vercel
